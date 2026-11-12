@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grouping MH Surabaya Pusat</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#14375a;--navy2:#1f4e78;--accent:#c8102e;--green:#0f9d58;--bg:#eef1f5;--card:#fff;--line:#dde3ea;--txt:#1d2733;--mut:#6b7785}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;min-height:100vh}
+.header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;border-radius:10px;background:#fff;display:grid;place-items:center;flex:none}
+.brand h1{margin:0;font-size:18px;letter-spacing:.6px;font-weight:700}
+.brand small{display:block;opacity:.75;font-size:12px;margin-top:2px;font-weight:400;letter-spacing:.2px}
+.btn{padding:9px 16px;border:0;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;font-family:inherit;transition:.2s}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-dl{background:var(--green);color:#fff}
+.btn-dl:hover:not(:disabled){background:#0b8348}
+.btn-ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn-ghost:hover{background:#f3f6fa}
+.toolbar{margin:14px 22px 0;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--navy)}
+.step i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--navy2);color:#fff;font-size:12px;display:grid;place-items:center}
+input[type=file]{display:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn-warn{background:#fff;color:var(--accent);border:1px solid #f0b6bf}
+.btn-warn:hover:not(:disabled){background:#fdeef0}
+.btn-warn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-danger{background:var(--accent);color:#fff}.btn-danger:hover{background:#a50d26}
+.pbtn{margin-top:8px;width:100%;padding:6px 8px;border:1px solid #f0b6bf;background:#fff;color:#c8102e;border-radius:6px;font-weight:600;cursor:pointer;font-size:12px}
+.pbtn:hover{background:#fdeef0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;color:var(--navy);padding:8px 16px;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.seg button.on{background:var(--navy2);color:#fff}
+.legend .note{color:#6b7785;font-size:11px;margin-top:6px;display:block;max-width:190px}
+.status{font-size:13px;font-weight:600;color:var(--mut);margin-left:auto;display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:#b0b8c2}
+.status.ok .dot{background:var(--green)}.status.err .dot{background:var(--accent)}.status.busy .dot{background:#f5a623}
+.stats{display:none;margin:12px 22px 0;gap:12px;flex-wrap:wrap}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:130px}
+.stat b{display:block;font-size:20px;color:var(--navy)}.stat span{font-size:12px;color:var(--mut)}
+.mapwrap{flex:1;height:calc(100vh - 150px);min-height:520px;margin:14px 22px 22px;position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 4px 16px rgba(20,55,90,.10);background:#dfe6ee}
+#map{position:absolute;inset:0}
+.legend{position:absolute;right:12px;bottom:12px;z-index:500;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:40%;overflow:auto;font-size:12px;display:none;min-width:150px}
+.legend h4{margin:0 0 6px;font-size:12px;color:var(--navy);text-transform:uppercase;letter-spacing:.5px}
+.legend div{display:flex;align-items:center;gap:8px;margin:3px 0}
+.legend i{width:11px;height:11px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.2)}
+.overlay{position:fixed;inset:0;background:rgba(15,25,40,.55);z-index:9999;display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:14px;padding:22px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.modal h3{margin:0 0 4px;color:var(--navy);font-size:17px}
+.modal p{margin:0 0 6px;color:var(--mut);font-size:12.5px}
+.modal label{display:block;font-size:12px;font-weight:700;color:#4a5662;margin-top:12px}
+.modal input,.modal select{width:100%;padding:10px;margin-top:5px;border:1px solid #cbd3dc;border-radius:8px;font-size:14px;font-family:inherit;background:#fff}
+.modal input:focus,.modal select:focus{outline:2px solid #9ec0e0;border-color:var(--navy2)}
+.modal .row{display:flex;gap:10px}.modal .row>div{flex:1}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.btn-save{background:var(--navy2);color:#fff}.btn-save:hover{background:var(--navy)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#1d2733;color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:10000;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.toast.err{background:var(--accent)}.toast.ok{background:#0b7a45}
+.leaflet-control-attribution{font-size:10px!important}
+@media(max-width:640px){.header{flex-direction:column;align-items:flex-start}.status{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#14375a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></div>
+    <h1>GROUPING MH SURABAYA PUSAT<small>Mayora Home · Pemetaan &amp; Penjadwalan Kunjungan</small></h1>
+  </div>
+  <button class="btn btn-dl" id="btnDl" disabled>Unduh Excel + Rekap</button>
+</div>
+
+<div class="toolbar">
+  <div class="step"><i>1</i> Unggah File Edi Outlet</div>
+  <label class="btn btn-ghost" for="fileUploader">Pilih File…</label>
+  <input type="file" id="fileUploader" accept=".xls,.xlsx,.xlsm">
+  <div class="step"><i>2</i> Gambar area (ikon segi lima di peta)</div>
+  <div class="tools">
+    <button type="button" class="btn btn-ghost" id="btnUndo" disabled>↶ Urungkan</button>
+    <button type="button" class="btn btn-warn" id="btnCancelArea" disabled>✕ Batalkan Rute (Pilih Area)</button>
+    <button type="button" class="btn btn-ghost" id="btnResetAll" disabled>Reset Semua</button>
+  </div>
+  <div class="seg" id="seg" title="Bandingkan jadwal kunjungan">
+    <button type="button" id="mBefore" class="on">Sebelum</button><button type="button" id="mAfter">Sesudah</button>
+  </div>
+  <div class="status" id="status"><span class="dot"></span><span id="statusTxt">Menunggu file…</span></div>
+</div>
+
+<div class="stats" id="stats">
+  <div class="stat"><b id="sTotal">0</b><span>Outlet di peta</span></div>
+  <div class="stat"><b id="sAssigned">0</b><span>Sudah punya KPL</span></div>
+  <div class="stat"><b id="sPending">0</b><span>Belum ada KPL</span></div>
+  <div class="stat"><b id="sNoCoord">0</b><span>Tanpa koordinat</span></div>
+</div>
+
+<div class="mapwrap">
+  <div id="map"></div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<div class="overlay" id="lassoModal">
+  <div class="modal">
+    <h3>Atur Rute Area Terpilih</h3>
+    <p id="selInfo">—</p>
+    <label for="inputKPL">Nama KPL</label>
+    <input type="text" id="inputKPL" placeholder="Contoh: KPL 05" autocomplete="off">
+    <div class="row">
+      <div><label for="inputHari">Hari Kunjungan</label>
+        <select id="inputHari"><option>SENIN</option><option>SELASA</option><option>RABU</option><option>KAMIS</option><option>JUMAT</option><option>SABTU</option></select></div>
+      <div><label for="inputMinggu">Minggu</label>
+        <select id="inputMinggu"><option>M1</option><option>M2</option><option>M3</option><option>M4</option><option>M5</option><option>M6</option></select></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="btnCancel">Batal</button>
+      <button class="btn btn-save" id="btnApply">Terapkan</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="confirmModal">
+  <div class="modal">
+    <h3 id="cfTitle">Konfirmasi</h3>
+    <p id="cfText" style="margin-top:8px;font-size:13.5px;color:#4a5662"></p>
+    <div class="actions">
+      <button class="btn btn-ghost" id="cfNo">Kembali</button>
+      <button class="btn btn-danger" id="cfYes">Ya, Batalkan</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+let toastTimer;
+function toast(msg,type){const t=$('toast');t.textContent=msg;t.className='toast show '+(type||'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.className='toast',3800)}
+function setStatus(txt,cls){$('statusTxt').textContent=txt;$('status').className='status '+(cls||'')}
+
+if(typeof L==='undefined'){
+  $('map').innerHTML='<div style="padding:40px;text-align:center;color:#6b7785">Peta belum dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>';
+  setStatus('Koneksi internet diperlukan','err');
+  return;
+}
+
+/* ---------- PETA ---------- */
+const map = L.map('map',{preferCanvas:true,zoomControl:true,attributionControl:true}).setView([-7.250445,112.768845],12);
+map.attributionControl.setPrefix(false);
+
+const BASEMAPS={
+  'Peta Jalan':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}),
+  'Satelit':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}),
+  'OpenStreetMap':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap',referrerPolicy:'strict-origin-when-cross-origin'})
+};
+BASEMAPS['Peta Jalan'].addTo(map);
+L.control.layers(BASEMAPS,null,{position:'topright',collapsed:true}).addTo(map);
+let tileErr=0;
+BASEMAPS['Peta Jalan'].on('tileerror',()=>{
+  if(++tileErr===8&&map.hasLayer(BASEMAPS['Peta Jalan'])){
+    map.removeLayer(BASEMAPS['Peta Jalan']);BASEMAPS['OpenStreetMap'].addTo(map);
+    toast('Peta utama sibuk, beralih ke OpenStreetMap.','');
+  }
+});
+setTimeout(()=>map.invalidateSize(),200);
+window.addEventListener('resize',()=>map.invalidateSize());
+
+const drawnItems=new L.FeatureGroup().addTo(map);
+if(L.Control && L.Control.Draw){
+  map.addControl(new L.Control.Draw({
+    edit:false,
+    draw:{polyline:false,rectangle:false,circle:false,circlemarker:false,marker:false,
+      polygon:{allowIntersection:false,showArea:false,shapeOptions:{color:'#c8102e',weight:2.5,fillOpacity:.15}}}
+  }));
+}
+
+/* ---------- DATA ---------- */
+let excelData=[],markers=[],workbook=null,sheetName='',polyPts=[],noCoord=0;
+
+const DAYS=['SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+const DAY_COLOR={SENIN:'#e53935',SELASA:'#fb8c00',RABU:'#f2c200',KAMIS:'#2e9e4f',JUMAT:'#1e7fe0',SABTU:'#8e24aa',MINGGU:'#6b7785'};
+const DAY_ALIAS={MONDAY:'SENIN',TUESDAY:'SELASA',WEDNESDAY:'RABU',THURSDAY:'KAMIS',FRIDAY:'JUMAT',SATURDAY:'SABTU',SUNDAY:'MINGGU',"JUM'AT":'JUMAT',JUMAT:'JUMAT'};
+let mode='before';
+function normDay(v){const d=String(v||'').toUpperCase().trim();return DAY_ALIAS[d]||d}
+function dayColor(d){return DAY_COLOR[d]||'#9aa5b1'}
+function markerState(row){
+  const orig=normDay(row['VISIT DAY']);
+  const nw=normDay(row['HARI (BARU)']);
+  if(mode==='before')return {day:orig,faded:false};
+  return nw?{day:nw,faded:false}:{day:orig,faded:true};
+}
+function colorFor(str){
+  if(!str) return '#8a94a0';
+  let h=0;for(let i=0;i<str.length;i++)h=str.charCodeAt(i)+((h<<5)-h);
+  return 'hsl('+(Math.abs(h)%360)+',68%,45%)';
+}
+/* Koordinat: mendukung desimal normal (-7.2734) maupun format tanpa titik (-7273462 / 112736699) */
+function parseCoord(v,isLat){
+  if(v===null||v===undefined||v==='')return NaN;
+  let str=String(v).trim().replace(',','.');
+  let n=parseFloat(str);
+  if(isNaN(n))return NaN;
+  const lim=isLat?90:180;
+  if(Math.abs(n)<=lim&&(str.indexOf('.')>-1||Math.abs(n)<10))return n;   // sudah berformat desimal
+  const neg=n<0;
+  const d=str.replace(/[^0-9]/g,'');
+  if(d.length<4)return NaN;
+  const intLen=isLat?1:3;                                           // lat Indonesia: 1 digit, long: 3 digit
+  let r=parseFloat(d.slice(0,intLen)+'.'+d.slice(intLen));
+  return neg?-r:r;
+}
+function norm(k){return String(k).toUpperCase().replace(/\s+/g,' ').trim()}
+function findKey(row,names){
+  const keys=Object.keys(row);
+  for(const n of names){const hit=keys.find(k=>norm(k)===n);if(hit!==undefined)return hit}
+  return null;
+}
+function pick(row,keys){for(const k of keys){const h=findKey(row,[k]);if(h&&row[h]!==undefined&&row[h]!=='')return row[h]}return ''}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+$('fileUploader').addEventListener('change',function(e){
+  const file=e.target.files[0];if(!file)return;
+  if(typeof XLSX==='undefined'){toast('Pustaka Excel belum termuat. Periksa internet.','err');return}
+  setStatus('Membaca data…','busy');
+  const reader=new FileReader();
+  reader.onerror=()=>{setStatus('Gagal membaca file','err');toast('File tidak dapat dibaca.','err')};
+  reader.onload=function(ev){
+    try{
+      workbook=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});
+      sheetName=workbook.SheetNames.includes('EDI OUTLET')?'EDI OUTLET':workbook.SheetNames[0];
+      excelData=XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{defval:'',raw:true});
+      if(!excelData.length){setStatus('Sheet kosong','err');toast('Sheet tidak berisi data.','err');return}
+      history.length=0;plotData.fitted=false;plotData();refreshTools();
+      $('btnDl').disabled=false;
+      setStatus(markers.length+' outlet dimuat · sheet “'+sheetName+'”','ok');
+      if(!markers.length) toast('Kolom LATITUDE/LONGITUDE tidak ditemukan atau kosong.','err');
+      else if(plotData.far) toast('Data dimuat. '+plotData.far+' outlet berjarak jauh dari area utama (koordinat kemungkinan salah).','ok');
+      else toast('Data dimuat. Gunakan ikon segi lima untuk menyeleksi area.','ok');
+    }catch(err){
+      console.error(err);setStatus('File tidak valid','err');toast('Format file tidak dikenali.','err');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+function plotData(){
+  markers.forEach(m=>map.removeLayer(m.marker));markers=[];noCoord=0;
+  const bounds=[];
+  excelData.forEach((row,index)=>{
+    const lat=parseCoord(pick(row,['LATITUDE (BERSIH)','LATITUDE','LAT']),true);
+    const lon=parseCoord(pick(row,['LONGITUDE (BERSIH)','LONGITUDE','LONG','LNG']),false);
+    if(isNaN(lat)||isNaN(lon)||lat<-90||lat>90||lon<-180||lon>180||(lat===0&&lon===0)){noCoord++;return}
+    const kpl=String(row['GRUP KPL (BARU)']||'').trim();
+    const hari=row['HARI (BARU)']||'-',mgg=row['MINGGU (BARU)']||'-';
+    const st=markerState(row);
+    const mk=L.circleMarker([lat,lon],{radius:st.faded?4.5:6.5,color:'#fff',weight:st.faded?.8:1.5,fillColor:dayColor(st.day),fillOpacity:st.faded?.28:.95,opacity:st.faded?.5:1}).addTo(map);
+    mk.bindPopup('<b>'+esc(row['OUTLET NAME']||'Tanpa Nama')+'</b><br><span style="color:#6b7785">'+esc(row['OUTLET CODE']||'')+' · '+esc(row['CHANNEL NAME']||'')+'</span><br>Jadwal awal: '+esc(row['VISIT DAY']||'-')+' / '+esc(row['CYCLE']||'-')+'<br>KPL: <b>'+esc(kpl||'Belum ada')+'</b><br>Jadwal: <b>'+esc(hari)+' ('+esc(mgg)+')</b>');
+    markers.push({marker:mk,index,lat,lon});bounds.push([lat,lon]);
+  });
+  if(bounds.length&&!plotData.fitted){
+    map.invalidateSize();
+    const q=(arr,p)=>arr[Math.min(arr.length-1,Math.max(0,Math.floor(p*(arr.length-1))))];
+    const la=bounds.map(b=>b[0]).sort((x,y)=>x-y),lo=bounds.map(b=>b[1]).sort((x,y)=>x-y);
+    const core=L.latLngBounds([q(la,.01),q(lo,.01)],[q(la,.99),q(lo,.99)]);
+    map.fitBounds(core,{padding:[40,40],maxZoom:16});
+    plotData.fitted=true;
+  }
+  // tandai outlet yang jauh dari area utama (kemungkinan salah koordinat)
+  if(bounds.length>20){
+    const mla=bounds.map(b=>b[0]).sort((x,y)=>x-y)[bounds.length>>1],mlo=bounds.map(b=>b[1]).sort((x,y)=>x-y)[bounds.length>>1];
+    plotData.far=markers.filter(m=>Math.abs(m.lat-mla)>0.5||Math.abs(m.lon-mlo)>0.5).length;
+  }else plotData.far=0;
+  updateStats();
+}
+plotData.fitted=false;plotData.far=0;
+
+function updateStats(){
+  const assigned=markers.filter(m=>String(excelData[m.index]['GRUP KPL (BARU)']||'').trim()!=='').length;
+  $('sTotal').textContent=markers.length;$('sAssigned').textContent=assigned;
+  $('sPending').textContent=markers.length-assigned;$('sNoCoord').textContent=noCoord;
+  $('stats').style.display='flex';
+  const cnt={};
+  markers.forEach(m=>{
+    const row=excelData[m.index];const st=markerState(row);
+    if(st.faded)return;
+    cnt[st.day]=(cnt[st.day]||0)+1;
+  });
+  const order=DAYS.concat(Object.keys(cnt).filter(k=>!DAYS.includes(k)));
+  const lg=$('legend');
+  const rows=order.filter(k=>cnt[k]||DAYS.includes(k)).map(k=>'<div><i style="background:'+dayColor(k)+'"></i>'+esc(k)+' <span style="color:#6b7785;margin-left:auto;padding-left:14px">'+(cnt[k]||0)+'</span></div>').join('');
+  lg.innerHTML='<h4>Hari Kunjungan · '+(mode==='before'?'Sebelum':'Sesudah')+'</h4>'+rows+(mode==='after'?'<span class="note">Titik pudar = belum diubah.</span>':'');
+  lg.style.display='block';
+}
+
+function setMode(m){
+  mode=m;$('mBefore').classList.toggle('on',m==='before');$('mAfter').classList.toggle('on',m==='after');
+  if(excelData.length){plotData()}
+}
+$('mBefore').addEventListener('click',()=>setMode('before'));
+$('mAfter').addEventListener('click',()=>setMode('after'));
+
+/* ---------- LASSO ---------- */
+function inPoly(pt,vs){
+  const x=pt[0],y=pt[1];let inside=false;
+  for(let i=0,j=vs.length-1;i<vs.length;j=i++){
+    const xi=vs[i][0],yi=vs[i][1],xj=vs[j][0],yj=vs[j][1];
+    if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside;
+  }
+  return inside;
+}
+function closeModal(){$('lassoModal').classList.remove('show');drawnItems.clearLayers()}
+
+/* ----- riwayat (undo) ----- */
+const FIELDS=['GRUP KPL (BARU)','HARI (BARU)','MINGGU (BARU)'];
+const history=[];
+function snap(idx){const r=excelData[idx];return {index:idx,prev:FIELDS.map(f=>r[f]===undefined?'':r[f])}}
+function pushHistory(label,indices){
+  if(!indices.length)return;
+  history.push({label,items:indices.map(snap)});
+  refreshTools();
+}
+function setFields(idx,vals){const r=excelData[idx];FIELDS.forEach((f,i)=>{r[f]=vals?vals[i]:''})}
+function hasAssigned(){return excelData.some(r=>String(r['GRUP KPL (BARU)']||'').trim()!=='')}
+function refreshTools(){
+  $('btnUndo').disabled=!history.length;
+  $('btnUndo').textContent='↶ Urungkan'+(history.length?' ('+history.length+')':'');
+  const any=hasAssigned();
+  $('btnCancelArea').disabled=!any;$('btnResetAll').disabled=!any;
+}
+function isAssigned(idx){return String(excelData[idx]['GRUP KPL (BARU)']||'').trim()!==''}
+
+/* ----- mode gambar: isi rute / batalkan rute ----- */
+let drawMode='assign',cancelDrawer=null;
+function stopCancelMode(){
+  drawMode='assign';$('btnCancelArea').classList.remove('on');
+  if(cancelDrawer){try{cancelDrawer.disable()}catch(e){}cancelDrawer=null}
+}
+$('btnCancelArea').addEventListener('click',function(){
+  if(drawMode==='cancel'){stopCancelMode();return}
+  if(!L.Draw||!L.Draw.Polygon){toast('Alat gambar belum termuat.','err');return}
+  drawMode='cancel';this.classList.add('on');
+  cancelDrawer=new L.Draw.Polygon(map,{allowIntersection:false,showArea:false,shapeOptions:{color:'#c8102e',weight:2.5,dashArray:'6 6',fillOpacity:.12}});
+  cancelDrawer.enable();
+  toast('Gambar area outlet yang rutenya ingin dibatalkan.','');
+});
+map.on('draw:drawstop',function(){ if(drawMode==='cancel'&&!pendingCancel){$('btnCancelArea').classList.remove('on');drawMode='assign';cancelDrawer=null} });
+
+/* ----- konfirmasi ----- */
+let pendingCancel=null;
+function askConfirm(title,text,yesLabel,onYes){
+  $('cfTitle').textContent=title;$('cfText').textContent=text;$('cfYes').textContent=yesLabel;
+  pendingCancel=onYes;$('confirmModal').classList.add('show');
+}
+function closeConfirm(){$('confirmModal').classList.remove('show');pendingCancel=null;drawnItems.clearLayers();stopCancelMode()}
+$('cfNo').addEventListener('click',closeConfirm);
+$('confirmModal').addEventListener('mousedown',e=>{if(e.target===$('confirmModal'))closeConfirm()});
+$('cfYes').addEventListener('click',function(){
+  const fn=pendingCancel;pendingCancel=null;
+  $('confirmModal').classList.remove('show');drawnItems.clearLayers();stopCancelMode();
+  if(fn)fn();
+});
+
+function cancelRoutes(indices,label){
+  pushHistory(label,indices);
+  indices.forEach(i=>setFields(i,null));
+  plotData();refreshTools();
+  toast(indices.length+' outlet dikembalikan ke jadwal awal. Tekan “Urungkan” jika salah.','ok');
+}
+
+map.on('draw:created',function(e){
+  if(!markers.length){toast('Muat file Excel terlebih dahulu.','err');stopCancelMode();return}
+  drawnItems.clearLayers();drawnItems.addLayer(e.layer);
+  polyPts=e.layer.getLatLngs()[0].map(p=>[p.lat,p.lng]);
+  if(drawMode==='cancel'){
+    const idx=markers.filter(m=>inPoly([m.lat,m.lon],polyPts)&&isAssigned(m.index)).map(m=>m.index);
+    if(!idx.length){toast('Tidak ada outlet berrute baru di area ini.','err');drawnItems.clearLayers();stopCancelMode();return}
+    setMode('after');
+    askConfirm('Batalkan Rute Area Ini?',idx.length+' outlet di area terpilih akan dikembalikan ke jadwal awal (KPL, hari, dan minggu baru dihapus).','Ya, Batalkan',()=>cancelRoutes(idx,'area'));
+    return;
+  }
+  const n=markers.filter(m=>inPoly([m.lat,m.lon],polyPts)).length;
+  $('selInfo').textContent=n+' outlet berada di dalam area terpilih.';
+  $('inputKPL').value='';
+  $('lassoModal').classList.add('show');
+  setTimeout(()=>$('inputKPL').focus(),50);
+});
+$('btnCancel').addEventListener('click',closeModal);
+$('lassoModal').addEventListener('mousedown',e=>{if(e.target===$('lassoModal'))closeModal()});
+$('inputKPL').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnApply').click()});
+$('btnApply').addEventListener('click',function(){
+  const kpl=$('inputKPL').value.toUpperCase().trim();
+  const hari=$('inputHari').value,mgg=$('inputMinggu').value;
+  if(!kpl){toast('Nama KPL wajib diisi.','err');$('inputKPL').focus();return}
+  const idx=markers.filter(m=>inPoly([m.lat,m.lon],polyPts)).map(m=>m.index);
+  pushHistory('assign',idx);
+  idx.forEach(i=>setFields(i,[kpl,hari,mgg]));
+  closeModal();setMode('after');refreshTools();
+  toast(idx.length+' outlet diperbarui → '+kpl+' ('+hari+' · '+mgg+')',idx.length?'ok':'err');
+});
+
+/* ----- urungkan & reset ----- */
+$('btnUndo').addEventListener('click',function(){
+  const h=history.pop();if(!h)return;
+  h.items.forEach(it=>setFields(it.index,it.prev));
+  setMode('after');refreshTools();
+  toast('Langkah terakhir diurungkan ('+h.items.length+' outlet).','ok');
+});
+$('btnResetAll').addEventListener('click',function(){
+  const idx=excelData.map((r,i)=>i).filter(isAssigned);
+  if(!idx.length)return;
+  askConfirm('Reset Semua Rute?',idx.length+' outlet yang sudah diberi rute baru akan dikembalikan ke jadwal awal.','Ya, Reset Semua',()=>cancelRoutes(idx,'reset'));
+});
+/* ----- batalkan satu outlet dari popup ----- */
+map.on('popupopen',function(e){
+  const el=e.popup.getElement();const b=el&&el.querySelector('.pbtn');
+  if(!b)return;
+  b.onclick=function(){
+    const i=parseInt(b.getAttribute('data-i'),10);
+    map.closePopup();cancelRoutes([i],'single');
+  };
+});
+
+/* ---------- EXPORT ---------- */
+function recap(){
+  const m={};
+  excelData.forEach(r=>{
+    const kec=pick(r,['SUBDISTRICT','KECAMATAN'])||'-',kel=pick(r,['URBANVILLAGE','KELURAHAN'])||'-';
+    const ch=String(pick(r,['CHANNEL NAME','CHANNEL'])).toUpperCase(),k=kec+'|'+kel;
+    if(!m[k])m[k]={'KECAMATAN':kec,'KELURAHAN':kel,'TOTAL OUTLET':0,'CHANNEL TIKUM':0,'RUMAH/LAINNYA':0};
+    m[k]['TOTAL OUTLET']++;
+    if(ch.includes('TIKUM'))m[k]['CHANNEL TIKUM']++;else m[k]['RUMAH/LAINNYA']++;
+  });
+  return Object.values(m);
+}
+const NEW_COLS=['GRUP KPL (BARU)','HARI (BARU)','MINGGU (BARU)'];
+$('btnDl').addEventListener('click',function(){
+  if(!workbook)return;
+  try{
+    const ws=workbook.Sheets[sheetName];
+    const rng=XLSX.utils.decode_range(ws['!ref']);
+    const hdr=rng.s.r;
+    // cari / buat kolom baru di sheet asli (kolom lama & format tetap utuh)
+    const colOf={};
+    for(let c=rng.s.c;c<=rng.e.c;c++){
+      const cell=ws[XLSX.utils.encode_cell({r:hdr,c})];
+      if(cell&&NEW_COLS.includes(norm(cell.v)))colOf[norm(cell.v)]=c;
+    }
+    let lastC=rng.e.c;
+    NEW_COLS.forEach(n=>{
+      if(colOf[n]===undefined){colOf[n]=++lastC;ws[XLSX.utils.encode_cell({r:hdr,c:colOf[n]})]={t:'s',v:n}}
+    });
+    excelData.forEach((row,i)=>{
+      const r=hdr+1+i;
+      NEW_COLS.forEach(n=>{
+        const v=row[n];
+        const addr=XLSX.utils.encode_cell({r,c:colOf[n]});
+        if(v!==undefined&&v!=='')ws[addr]={t:'s',v:String(v)};else delete ws[addr];
+      });
+    });
+    rng.e.c=lastC;ws['!ref']=XLSX.utils.encode_range(rng);
+    if(ws['!cols']){NEW_COLS.forEach(n=>{ws['!cols'][colOf[n]]={wch:18}})}
+    // sheet rekap
+    const rs=XLSX.utils.json_to_sheet(recap());
+    rs['!cols']=[{wch:26},{wch:26},{wch:14},{wch:16},{wch:16}];
+    if(workbook.SheetNames.includes('REKAP CUSTOMER'))workbook.Sheets['REKAP CUSTOMER']=rs;
+    else XLSX.utils.book_append_sheet(workbook,rs,'REKAP CUSTOMER');
+    XLSX.writeFile(workbook,'Grouping_MH_Surabaya_Pusat.xlsx');
+    toast('File Excel berhasil diunduh.','ok');
+  }catch(err){console.error(err);toast('Gagal membuat file Excel.','err')}
+});
+})();
+</script>
+</body>
+</html>
